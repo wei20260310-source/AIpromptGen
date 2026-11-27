@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 影片風格 Prompt 組合產生器 | Video Style Studio</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Background Ambient Glow -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-32 -left-32 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/3 -right-32 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl"></div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation / Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            AI 影片風格 Prompt 組合產生器
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              Studio v1.0
+            </span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400">鎖定風格前綴，讓 Gemini「製作影片」系列作品色調與質感完全統一</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 self-start sm:self-auto" role="tablist">
+        <button
+          id="tab-realistic"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          class="px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-md shadow-cyan-900/30"
+        >
+          <span>🎬</span>
+          <span>寫實風格影片</span>
+        </button>
+        <button
+          id="tab-explainer"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-400 hover:text-slate-200"
+        >
+          <span>📊</span>
+          <span>解說類動畫影片</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- LEFT COLUMN: Controls & Content Input -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- MODE 1: REALISTIC CONTROLS -->
+        <section id="panel-realistic" class="space-y-6">
+          <!-- Visual Style Presets -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                  1. 選擇寫實視覺風格（Visual Preset）
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">決定攝影機質感、打光邏輯與整體色彩空間</p>
+              </div>
+              <span class="text-xs text-slate-500 font-mono">SINGLE SELECT</span>
+            </div>
+            <div id="realistic-style-grid" class="grid grid-cols-1 gap-3">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Camera Motion -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="mb-4">
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                2. 鎖定鏡頭運動（Camera Motion）
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">固定運鏡節奏能讓不同片段在後製剪輯時轉場更流暢</p>
+            </div>
+            <div id="camera-motion-group" class="flex flex-wrap gap-2.5">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- MODE 2: EXPLAINER CONTROLS -->
+        <section id="panel-explainer" class="space-y-6 hidden">
+          <!-- 2D / 3D Dimension -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="mb-4">
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                1. 選擇視覺維度（2D / 3D Style）
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">依照解說題材選擇向量扁平圖表或立體等距微縮風格</p>
+            </div>
+            <div id="explainer-dim-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Light / Dark Theme -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="mb-4">
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                2. 選擇版面明暗與色調（Theme & Palette）
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">決定背景畫布亮度與高易讀性的視覺層次</p>
+            </div>
+            <div id="explainer-theme-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Composition & Negative Space -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="mb-4">
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+                3. 構圖與後製留白（Composition & Framing）
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">預留乾淨的畫面空間（Negative Space），方便後製壓上標題、字幕或人像</p>
+            </div>
+            <div id="explainer-comp-group" class="flex flex-wrap gap-2.5">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- SHARED ADVANCED TWEAKS -->
+        <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+          <div>
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              進階共用微調（Advanced Tweaks）
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">適用於兩種模式，可覆寫品牌強調色並啟用防呆選項</p>
+          </div>
+
+          <!-- Accent Color Override -->
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-2.5">強調色覆寫（Accent Color Override）</label>
+            <div id="accent-color-group" class="flex flex-wrap gap-2.5">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Practical Checkboxes -->
+          <div class="pt-3 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors">
+              <input id="chk-no-text" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500 focus:ring-offset-slate-900" />
+              <div>
+                <div class="text-sm font-medium text-slate-200">避免畫面出現亂碼文字</div>
+                <div class="text-xs text-slate-400 mt-0.5">以抽象發光線條與空白卡片取代 AI 文字</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors">
+              <input id="chk-seamless" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500 focus:ring-offset-slate-900" />
+              <div>
+                <div class="text-sm font-medium text-slate-200">平滑無縫轉場節奏</div>
+                <div class="text-xs text-slate-400 mt-0.5">穩定畫面動態節奏，更適合多片段剪輯</div>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <!-- VIDEO CONTENT INPUT -->
+        <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                影片內容提示詞（Video Content）
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">輸入本次要生成的具體畫面、主體與動作（建議使用英文或具體動詞如 expanding, connecting, flowing into）</p>
+            </div>
+            <button
+              id="btn-clear-content"
+              type="button"
+              class="self-start sm:self-auto text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+            >
+              清空內容
+            </button>
+          </div>
+
+          <textarea
+            id="content-input"
+            rows="4"
+            placeholder="例如：A Taiwanese engineer analyzing floating 3D architectural blueprints in a modern studio, subtle hand gestures controlling the hologram..."
+            class="w-full rounded-xl bg-slate-950 border border-slate-700/80 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 px-4 py-3 text-sm text-slate-100 placeholder-slate-500 outline-none transition-all resize-y"
+          ></textarea>
+
+          <!-- Quick-Fill Example Buttons -->
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">⚡ 一鍵填入範例：</span>
+            <button
+              type="button"
+              data-example="realistic-studio"
+              class="example-btn text-xs px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-cyan-500/20 hover:text-cyan-300 border border-slate-700 hover:border-cyan-500/40 text-slate-300 transition-all"
+            >
+              寫實：全息藍圖工程師
+            </button>
+            <button
+              type="button"
+              data-example="realistic-chip"
+              class="example-btn text-xs px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-cyan-500/20 hover:text-cyan-300 border border-slate-700 hover:border-cyan-500/40 text-slate-300 transition-all"
+            >
+              寫實：AI 晶片數據流動
+            </button>
+            <button
+              type="button"
+              data-example="explainer-flow"
+              class="example-btn text-xs px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-indigo-500/20 hover:text-indigo-300 border border-slate-700 hover:border-indigo-500/40 text-slate-300 transition-all"
+            >
+              解說：雲端資料庫連線流程
+            </button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Sticky Live Output & Saved Presets -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+
+        <!-- Live Output Panel -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl shadow-black/40">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              即時組合 Prompt 預覽
+            </h2>
+            <span id="char-count" class="text-xs font-mono px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-slate-400">
+              0 字元
+            </span>
+          </div>
+
+          <!-- Highlighted Prompt Preview Box -->
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-xs sm:text-sm leading-relaxed max-h-80 overflow-y-auto space-y-3">
+            <div>
+              <span class="inline-block text-[10px] font-sans font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mb-1.5">
+                風格前綴 Style Prefix
+              </span>
+              <p id="preview-prefix" class="text-slate-300 break-words"></p>
+            </div>
+            <div class="border-t border-slate-800/80 pt-3">
+              <span class="inline-block text-[10px] font-sans font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 mb-1.5">
+                影片內容 Video Content
+              </span>
+              <p id="preview-content" class="text-white break-words"></p>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="mt-4 space-y-2.5">
+            <button
+              id="btn-copy-full"
+              type="button"
+              class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 active:scale-[0.99]"
+            >
+              <span>📋 複製完整 Prompt</span>
+            </button>
+            <button
+              id="btn-copy-prefix"
+              type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-sm transition-all flex items-center justify-center gap-2 active:scale-[0.99]"
+            >
+              <span>📋 僅複製風格前綴</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Saved Presets Panel (localStorage) -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <div class="mb-3">
+            <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span>⭐</span>
+              <span>我的常用風格預設集</span>
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">將目前勾選好的參數儲存下來，下次一鍵套用</p>
+          </div>
+
+          <!-- Save New Preset Form -->
+          <div class="flex gap-2 mb-4">
+            <input
+              id="preset-name-input"
+              type="text"
+              placeholder="輸入風格名稱（如：頻道固定片頭）"
+              class="flex-1 min-w-0 rounded-xl bg-slate-950 border border-slate-700/80 focus:border-cyan-500 px-3 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 outline-none"
+            />
+            <button
+              id="btn-save-preset"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium transition-colors shrink-0"
+            >
+              儲存風格
+            </button>
+          </div>
+
+          <!-- Saved Presets List -->
+          <div id="saved-presets-list" class="space-y-2 max-h-56 overflow-y-auto">
+            <!-- Rendered dynamically by JS -->
+          </div>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. DATA CONFIGURATION (EXACT PROMPTS & OPTIONS)
+    // =========================================================================
+
+    const REALISTIC_STYLES = [
+      {
+        id: 'commercial-tech',
+        name: '現代高質感商業科技風',
+        badge: '推薦預設',
+        desc: '乾淨、冷靜、高級感，銀灰與微青色光澤，適合產品展示、未來城市、AI 概念。',
+        swatches: ['#e2e8f0', '#334155', '#22d3ee'],
+        style: 'Sleek futuristic commercial cinematography, ultra-clean aesthetic, shot on ARRI Alexa Mini LF, 35mm anamorphic lens, shallow depth of field.',
+        color: 'Cool silver, deep slate blue, and subtle cyan accent lighting, soft volumetric rim light, high-contrast studio-grade reflections, subtle glassmorphism and holographic UI elements.',
+        quality: '60fps fluid motion, photorealistic, hyper-detailed textures, 8k resolution, Unreal Engine 5 realism',
+      },
+      {
+        id: 'dark-cyber-lab',
+        name: '深色賽博實驗室 / 硬核數據風',
+        badge: '高對比',
+        desc: '暗黑底色搭配電光藍與鈦金屬質感，適合資安、晶片運算、數據流動。',
+        swatches: ['#09090b', '#2563eb', '#14b8a6'],
+        style: 'Dark sci-fi tech thriller aesthetic, macro and wide-angle cinematic framing, shot on RED V-Raptor, anamorphic lens flare, crisp focus.',
+        color: 'Deep obsidian black background, electric blue and neon teal bioluminescent accents, dramatic chiaroscuro lighting, glowing micro-circuitry and translucent data streams, metallic brushed titanium textures.',
+        quality: 'ultra-sharp, photorealistic CGI, ray-traced reflections, 8k',
+      },
+      {
+        id: 'warm-futurism',
+        name: '溫暖未來主義 / 人文科技風',
+        badge: '生活感',
+        desc: '霧白、香檳金與暖琥珀光影，具親和力與生活感，適合智慧生活、醫療、AI 協作。',
+        swatches: ['#f5f5f4', '#d6c3a5', '#f59e0b'],
+        style: 'Warm futuristic lifestyle cinematography, minimalist architectural design, natural daylight blended with soft ambient tech glow, shot on Sony Venice, 50mm prime lens, creamy bokeh.',
+        color: 'Warm ivory, matte white, brushed champagne gold, and soft warm-amber holographic interfaces, diffused sunlight, clean organic-meets-tech atmosphere.',
+        quality: 'natural film grain, photorealistic, 8k',
+      },
+    ];
+
+    const CAMERA_MOTIONS = [
+      { id: 'gimbal', label: '順滑穩定器運鏡（預設）', prompt: 'Smooth gimbal camera movement' },
+      { id: 'push-in', label: '緩慢推進（Push-in）', prompt: 'Slow push-in camera movement' },
+      { id: 'static', label: '固定機位（Static）', prompt: 'Static tripod shot' },
+      { id: 'dolly-zoom', label: '緩慢推軌變焦（Dolly Zoom）', prompt: 'Slow, deliberate dolly zoom' },
+      { id: 'tracking', label: '柔和跟拍（Tracking）', prompt: 'Steady, gentle tracking shot' },
+    ];
+
+    const EXPLAINER_DIMENSIONS = [
+      {
+        id: '2d-vector',
+        name: '2D 扁平化動態圖形風',
+        tag: '2D Motion',
+        desc: '乾淨俐落的向量動畫與資訊圖表，適合流程拆解、數據圖表、系統架構。',
+        prompt: 'Clean 2D vector motion graphics, Apple-style keynote animation, minimalist flat geometric shapes, crisp UI/UX interface elements, smooth bezier curve transitions, subtle paper-cut parallax depth, sharp edges, no messy details.',
+      },
+      {
+        id: '3d-isometric',
+        name: '3D 精緻微縮 / 等距視角風',
+        tag: '3D Isometric',
+        desc: '磨砂玻璃與霧面黏土立體質感，適合硬體原理、空間概念、AI 運作邏輯。',
+        prompt: 'Stylized 3D isometric motion design, Cinema 4D and Octane Render aesthetic, smooth matte clay and frosted glass textures, clean geometric 3D icons, soft ambient occlusion shadows, minimalist studio diorama look, crisp focus.',
+      },
+    ];
+
+    const EXPLAINER_THEMES = [
+      {
+        id: 'light-mode',
+        name: '明亮極簡科技風（Light Mode）',
+        desc: '米白/淺灰底色搭配科技鈷藍、亮青色與珊瑚橘重點，高易讀性。',
+        bgSwatch: '#f8fafc',
+        accents: ['#2563eb', '#06b6d4', '#fb7185'],
+        prompt: 'Bright minimalist light-mode background, clean off-white and soft alabaster canvas, primary accents in tech cobalt blue and vibrant cyan, secondary highlights in warm coral orange, soft diffused studio lighting, high readability, airy and modern atmosphere.',
+      },
+      {
+        id: 'dark-mode',
+        name: '深色專業數據風（Dark Mode）',
+        desc: '霧面深炭灰/午夜藍底色搭配發光電青色與柔紫亮點，視覺聚焦。',
+        bgSwatch: '#0f172a',
+        accents: ['#22d3ee', '#a78bfa', '#38bdf8'],
+        prompt: 'Sleek dark-mode interface background, deep matte charcoal and midnight navy canvas, glowing electric cyan and soft violet accent elements, subtle luminous grid lines, clean rim lighting, high-contrast visual hierarchy, modern tech-dashboard aesthetic.',
+      },
+    ];
+
+    const EXPLAINER_COMPOSITIONS = [
+      {
+        id: 'centered',
+        label: '置中構圖＋四周留白（預設）',
+        prompt: 'Steady centered composition with clean negative space for text overlay, smooth and deliberate animated movements, 60fps fluid motion graphics',
+      },
+      {
+        id: 'left-space',
+        label: '左側留白（主體偏右）',
+        prompt: 'Subject positioned on the right side, generous clean negative space on the left for text or presenter overlay, smooth and deliberate animated movements, 60fps fluid motion graphics',
+      },
+      {
+        id: 'right-space',
+        label: '右側留白（主體偏左）',
+        prompt: 'Subject positioned on the left side, generous clean negative space on the right for text or presenter overlay, smooth and deliberate animated movements, 60fps fluid motion graphics',
+      },
+      {
+        id: 'full-frame',
+        label: '滿版動態展示',
+        prompt: 'Dynamic full-frame composition, smooth and deliberate animated movements, 60fps fluid motion graphics',
+      },
+    ];
+
+    const ACCENT_COLORS = [
+      { id: 'default', label: '維持風格預設', promptColor: '', hex: 'linear-gradient(135deg, #64748b 0%, #94a3b8 50%, #334155 100%)', isGradient: true },
+      { id: 'cyan', label: '科技青 Cyan', promptColor: 'cyan', hex: '#06b6d4' },
+      { id: 'emerald', label: '翡翠綠 Emerald Green', promptColor: 'emerald green', hex: '#10b981' },
+      { id: 'coral', label: '珊瑚橘 Coral Orange', promptColor: 'coral orange', hex: '#fb7185' },
+      { id: 'violet', label: '霓虹紫 Neon Violet', promptColor: 'neon violet', hex: '#a855f7' },
+      { id: 'crimson', label: '深紅 Crimson Red', promptColor: 'crimson red', hex: '#e11d48' },
+      { id: 'champagne', label: '香檳金 Champagne Gold', promptColor: 'champagne gold', hex: '#eab308' },
+    ];
+
+    const CONTENT_EXAMPLES = {
+      'realistic-studio': {
+        mode: 'realistic',
+        text: 'A Taiwanese engineer analyzing floating 3D architectural blueprints in a modern studio, subtle hand gestures controlling the hologram, calm focused expression.',
+      },
+      'realistic-chip': {
+        mode: 'realistic',
+        text: 'Macro view of a futuristic quantum microchip as glowing pulses of light travel rapidly along intricate microscopic pathways, energy expanding outward.',
+      },
+      'explainer-flow': {
+        mode: 'explainer',
+        text: 'Three sleek data nodes smoothly connecting to a central glowing AI core, luminous packets flowing into a clean dashboard chart that expands upward step by step.',
+      },
+    };
+
+    const STORAGE_KEY = 'ai_video_prompt_studio_presets_v1';
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+
+    const state = {
+      mode: 'realistic', // 'realistic' | 'explainer'
+      realisticStyleId: 'commercial-tech',
+      cameraMotionId: 'gimbal',
+      explainerDimId: '2d-vector',
+      explainerThemeId: 'light-mode',
+      explainerCompId: 'centered',
+      accentColorId: 'default',
+      avoidGarbledText: false,
+      seamlessPacing: false,
+      content: '',
+      savedPresets: [],
+    };
+
+    // =========================================================================
+    // 3. PROMPT ASSEMBLY LOGIC
+    // =========================================================================
+
+    function stripTrailingPeriod(str) {
+      return str.trim().replace(/\.+$/, '');
+    }
+
+    function buildPrefix() {
+      const accentObj = ACCENT_COLORS.find((c) => c.id === state.accentColorId);
+      const accentClause = accentObj && accentObj.promptColor
+        ? `, featuring prominent ${accentObj.promptColor} accent highlights`
+        : '';
+
+      const extraParts = [];
+      if (state.avoidGarbledText) {
+        extraParts.push('no readable text, use clean abstract glowing lines and blank UI cards instead of text');
+      }
+      if (state.seamlessPacing) {
+        extraParts.push('seamless steady pacing suitable for video editing');
+      }
+      const extraClause = extraParts.length > 0 ? `, ${extraParts.join(', ')}` : '';
+
+      if (state.mode === 'realistic') {
+        const styleObj = REALISTIC_STYLES.find((s) => s.id === state.realisticStyleId) || REALISTIC_STYLES[0];
+        const motionObj = CAMERA_MOTIONS.find((m) => m.id === state.cameraMotionId) || CAMERA_MOTIONS[0];
+
+        const colorText = `${stripTrailingPeriod(styleObj.color)}${accentClause}.`;
+        const qualityMotionText = `${motionObj.prompt}, ${styleObj.quality}${extraClause}`;
+
+        return `[Style & Cinematography]: ${styleObj.style} [Color & Lighting]: ${colorText} [Quality & Motion]: ${qualityMotionText} --`;
+      } else {
+        const dimObj = EXPLAINER_DIMENSIONS.find((d) => d.id === state.explainerDimId) || EXPLAINER_DIMENSIONS[0];
+        const themeObj = EXPLAINER_THEMES.find((t) => t.id === state.explainerThemeId) || EXPLAINER_THEMES[0];
+        const compObj = EXPLAINER_COMPOSITIONS.find((c) => c.id === state.explainerCompId) || EXPLAINER_COMPOSITIONS[0];
+
+        const themeText = `${stripTrailingPeriod(themeObj.prompt)}${accentClause}.`;
+        const motionText = `${compObj.prompt}${extraClause}`;
+
+        return `[Visual Style]: ${dimObj.prompt} [Theme & Color Palette]: ${themeText} [Motion & Framing]: ${motionText} --`;
+      }
+    }
+
+    function buildFullPrompt() {
+      const prefix = buildPrefix();
+      const content = state.content.trim();
+      return content ? `${prefix} ${content}` : prefix;
+    }
+
+    // =========================================================================
+    // 4. UI RENDERING FUNCTIONS
+    // =========================================================================
+
+    function renderModeTabs() {
+      const tabRealistic = document.getElementById('tab-realistic');
+      const tabExplainer = document.getElementById('tab-explainer');
+      const panelRealistic = document.getElementById('panel-realistic');
+      const panelExplainer = document.getElementById('panel-explainer');
+
+      const activeClass = 'bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-md shadow-cyan-900/30';
+      const inactiveClass = 'text-slate-400 hover:text-slate-200 bg-transparent shadow-none';
+
+      if (state.mode === 'realistic') {
+        tabRealistic.className = `px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${activeClass}`;
+        tabRealistic.setAttribute('aria-selected', 'true');
+        tabExplainer.className = `px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${inactiveClass}`;
+        tabExplainer.setAttribute('aria-selected', 'false');
+        panelRealistic.classList.remove('hidden');
+        panelExplainer.classList.add('hidden');
+      } else {
+        tabExplainer.className = `px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${activeClass}`;
+        tabExplainer.setAttribute('aria-selected', 'true');
+        tabRealistic.className = `px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${inactiveClass}`;
+        tabRealistic.setAttribute('aria-selected', 'false');
+        panelExplainer.classList.remove('hidden');
+        panelRealistic.classList.add('hidden');
+      }
+    }
+
+    function renderRealisticStyles() {
+      const container = document.getElementById('realistic-style-grid');
+      container.innerHTML = REALISTIC_STYLES.map((item) => {
+        const selected = state.realisticStyleId === item.id;
+        return `
+          <button
+            type="button"
+            data-id="${item.id}"
+            class="realistic-style-card text-left w-full p-4 rounded-xl border transition-all ${
+              selected
+                ? 'bg-cyan-950/30 border-cyan-400/80 ring-2 ring-cyan-500/25 shadow-lg shadow-cyan-950/50'
+                : 'bg-slate-950/60 border-slate-800 hover:border-slate-700 hover:bg-slate-900/80'
+            }"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-semibold text-sm ${selected ? 'text-cyan-200' : 'text-slate-100'}">${item.name}</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full ${
+                    selected
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                      : 'bg-slate-800 text-slate-400 border border-slate-700'
+                  }">${item.badge}</span>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed">${item.desc}</p>
+              </div>
+              <div class="flex items-center -space-x-1.5 shrink-0 pt-0.5">
+                ${item.swatches
+                  .map(
+                    (hex) =>
+                      `<span class="w-5 h-5 rounded-full border-2 border-slate-900 shadow-sm" style="background-color: ${hex};"></span>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.realistic-style-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.realisticStyleId = btn.dataset.id;
+          renderRealisticStyles();
+          updatePreview();
+        });
+      });
+    }
+
+    function renderCameraMotions() {
+      const container = document.getElementById('camera-motion-group');
+      container.innerHTML = CAMERA_MOTIONS.map((item) => {
+        const selected = state.cameraMotionId === item.id;
+        return `
+          <button
+            type="button"
+            data-id="${item.id}"
+            class="camera-motion-pill px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all ${
+              selected
+                ? 'bg-indigo-500/20 border-indigo-400 text-indigo-200 shadow-sm shadow-indigo-500/20'
+                : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+            }"
+          >
+            ${item.label}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.camera-motion-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.cameraMotionId = btn.dataset.id;
+          renderCameraMotions();
+          updatePreview();
+        });
+      });
+    }
+
+    function renderExplainerDimensions() {
+      const container = document.getElementById('explainer-dim-grid');
+      container.innerHTML = EXPLAINER_DIMENSIONS.map((item) => {
+        const selected = state.explainerDimId === item.id;
+        return `
+          <button
+            type="button"
+            data-id="${item.id}"
+            class="explainer-dim-card text-left p-4 rounded-xl border transition-all ${
+              selected
+                ? 'bg-cyan-950/30 border-cyan-400/80 ring-2 ring-cyan-500/25 shadow-lg shadow-cyan-950/50'
+                : 'bg-slate-950/60 border-slate-800 hover:border-slate-700 hover:bg-slate-900/80'
+            }"
+          >
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-semibold text-sm ${selected ? 'text-cyan-200' : 'text-slate-100'}">${item.name}</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${item.tag}</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">${item.desc}</p>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.explainer-dim-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.explainerDimId = btn.dataset.id;
+          renderExplainerDimensions();
+          updatePreview();
+        });
+      });
+    }
+
+    function renderExplainerThemes() {
+      const container = document.getElementById('explainer-theme-grid');
+      container.innerHTML = EXPLAINER_THEMES.map((item) => {
+        const selected = state.explainerThemeId === item.id;
+        return `
+          <button
+            type="button"
+            data-id="${item.id}"
+            class="explainer-theme-card text-left p-4 rounded-xl border transition-all ${
+              selected
+                ? 'bg-indigo-950/30 border-indigo-400/80 ring-2 ring-indigo-500/25 shadow-lg shadow-indigo-950/50'
+                : 'bg-slate-950/60 border-slate-800 hover:border-slate-700 hover:bg-slate-900/80'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="font-semibold text-sm ${selected ? 'text-indigo-200' : 'text-slate-100'}">${item.name}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="w-5 h-5 rounded-md border border-slate-600 shadow-inner" title="底色" style="background-color: ${item.bgSwatch};"></span>
+                <div class="flex -space-x-1">
+                  ${item.accents
+                    .map((hex) => `<span class="w-3.5 h-3.5 rounded-full border border-slate-900" style="background-color: ${hex};"></span>`)
+                    .join('')}
+                </div>
+              </div>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">${item.desc}</p>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.explainer-theme-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.explainerThemeId = btn.dataset.id;
+          renderExplainerThemes();
+          updatePreview();
+        });
+      });
+    }
+
+    function renderExplainerCompositions() {
+      const container = document.getElementById('explainer-comp-group');
+      container.innerHTML = EXPLAINER_COMPOSITIONS.map((item) => {
+        const selected = state.explainerCompId === item.id;
+        return `
+          <button
+            type="button"
+            data-id="${item.id}"
+            class="explainer-comp-pill px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all ${
+              selected
+                ? 'bg-violet-500/20 border-violet-400 text-violet-200 shadow-sm shadow-violet-500/20'
+                : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+            }"
+          >
+            ${item.label}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.explainer-comp-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.explainerCompId = btn.dataset.id;
+          renderExplainerCompositions();
+          updatePreview();
+        });
+      });
+    }
+
+    function renderAccentColors() {
+      const container = document.getElementById('accent-color-group');
+      container.innerHTML = ACCENT_COLORS.map((item) => {
+        const selected = state.accentColorId === item.id;
+        const swatchStyle = item.isGradient
+          ? `background: ${item.hex};`
+          : `background-color: ${item.hex};`;
+        return `
+          <button
+            type="button"
+            data-id="${item.id}"
+            class="accent-color-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+              selected
+                ? 'bg-slate-800 border-cyan-400 text-white ring-2 ring-cyan-500/25'
+                : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+            }"
+          >
+            <span class="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0" style="${swatchStyle}"></span>
+            <span>${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.accent-color-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.accentColorId = btn.dataset.id;
+          renderAccentColors();
+          updatePreview();
+        });
+      });
+    }
+
+    function updatePreview() {
+      const prefix = buildPrefix();
+      const content = state.content.trim();
+      const fullPrompt = buildFullPrompt();
+
+      document.getElementById('preview-prefix').textContent = prefix;
+      const previewContentEl = document.getElementById('preview-content');
+      if (content) {
+        previewContentEl.textContent = content;
+        previewContentEl.className = 'text-white break-words';
+      } else {
+        previewContentEl.textContent = '（尚未輸入影片內容，請在左側輸入具體畫面描述，或點擊範例按鈕）';
+        previewContentEl.className = 'text-slate-500 italic font-sans text-xs';
+      }
+
+      document.getElementById('char-count').textContent = `${fullPrompt.length} 字元`;
+    }
+
+    function syncCheckboxesAndInput() {
+      document.getElementById('chk-no-text').checked = state.avoidGarbledText;
+      document.getElementById('chk-seamless').checked = state.seamlessPacing;
+      document.getElementById('content-input').value = state.content;
+    }
+
+    function renderAll() {
+      renderModeTabs();
+      renderRealisticStyles();
+      renderCameraMotions();
+      renderExplainerDimensions();
+      renderExplainerThemes();
+      renderExplainerCompositions();
+      renderAccentColors();
+      syncCheckboxesAndInput();
+      updatePreview();
+    }
+
+    // =========================================================================
+    // 5. CLIPBOARD & TOAST UTILITIES (No alert/confirm)
+    // =========================================================================
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colorClass =
+        type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+          : 'bg-slate-900/95 border-cyan-500/50 text-cyan-100';
+
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${colorClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        textarea.style.top = '0';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        const successful = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        return successful;
+      } catch (err) {
+        console.error('Copy failed:', err);
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 6. LOCALSTORAGE PRESET MANAGEMENT
+    // =========================================================================
+
+    function loadSavedPresets() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.savedPresets = parsed;
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load presets:', err);
+        state.savedPresets = [];
+      }
+    }
+
+    function persistSavedPresets() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedPresets));
+      } catch (err) {
+        console.error('Failed to save presets:', err);
+      }
+    }
+
+    function renderSavedPresets() {
+      const list = document.getElementById('saved-presets-list');
+      if (state.savedPresets.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-5 px-3 rounded-xl border border-dashed border-slate-800 text-xs text-slate-500">
+            尚無儲存的風格預設，設定好左側選項後可在此命名保存。
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = state.savedPresets
+        .map((preset) => {
+          const modeBadge =
+            preset.config.mode === 'realistic'
+              ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">寫實</span>'
+              : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">解說</span>';
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition-colors">
+              <button
+                type="button"
+                data-apply-id="${preset.id}"
+                class="apply-preset-btn flex-1 text-left flex items-center gap-2 min-w-0 group"
+              >
+                ${modeBadge}
+                <span class="text-xs sm:text-sm font-medium text-slate-200 group-hover:text-cyan-300 truncate transition-colors">${escapeHtml(preset.name)}</span>
+              </button>
+              <button
+                type="button"
+                data-delete-id="${preset.id}"
+                title="刪除此預設"
+                class="delete-preset-btn p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      list.querySelectorAll('.apply-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = state.savedPresets.find((p) => p.id === btn.dataset.applyId);
+          if (!preset) return;
+          const cfg = preset.config;
+          state.mode = cfg.mode || 'realistic';
+          state.realisticStyleId = cfg.realisticStyleId || 'commercial-tech';
+          state.cameraMotionId = cfg.cameraMotionId || 'gimbal';
+          state.explainerDimId = cfg.explainerDimId || '2d-vector';
+          state.explainerThemeId = cfg.explainerThemeId || 'light-mode';
+          state.explainerCompId = cfg.explainerCompId || 'centered';
+          state.accentColorId = cfg.accentColorId || 'default';
+          state.avoidGarbledText = Boolean(cfg.avoidGarbledText);
+          state.seamlessPacing = Boolean(cfg.seamlessPacing);
+          renderAll();
+          showToast(`✨ 已套用風格「${preset.name}」`);
+        });
+      });
+
+      list.querySelectorAll('.delete-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.deleteId;
+          state.savedPresets = state.savedPresets.filter((p) => p.id !== targetId);
+          persistSavedPresets();
+          renderSavedPresets();
+          showToast('🗑️ 已移除該預設風格');
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================================
+    // 7. EVENT BINDINGS & INITIALIZATION
+    // =========================================================================
+
+    function bindEvents() {
+      // Mode Tabs
+      document.getElementById('tab-realistic').addEventListener('click', () => {
+        state.mode = 'realistic';
+        renderModeTabs();
+        updatePreview();
+      });
+
+      document.getElementById('tab-explainer').addEventListener('click', () => {
+        state.mode = 'explainer';
+        renderModeTabs();
+        updatePreview();
+      });
+
+      // Checkboxes
+      document.getElementById('chk-no-text').addEventListener('change', (e) => {
+        state.avoidGarbledText = e.target.checked;
+        updatePreview();
+      });
+
+      document.getElementById('chk-seamless').addEventListener('change', (e) => {
+        state.seamlessPacing = e.target.checked;
+        updatePreview();
+      });
+
+      // Content Textarea
+      const contentInput = document.getElementById('content-input');
+      contentInput.addEventListener('input', (e) => {
+        state.content = e.target.value;
+        updatePreview();
+      });
+
+      // Clear Content Button
+      document.getElementById('btn-clear-content').addEventListener('click', () => {
+        state.content = '';
+        contentInput.value = '';
+        updatePreview();
+        contentInput.focus();
+      });
+
+      // Example Buttons
+      document.querySelectorAll('.example-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.example;
+          const ex = CONTENT_EXAMPLES[key];
+          if (!ex) return;
+          state.mode = ex.mode;
+          state.content = ex.text;
+          renderAll();
+          showToast('⚡ 已填入範例內容並切換至對應模式');
+        });
+      });
+
+      // Copy Full Prompt Button
+      const btnCopyFull = document.getElementById('btn-copy-full');
+      btnCopyFull.addEventListener('click', () => {
+        const text = buildFullPrompt();
+        const ok = copyTextToClipboard(text);
+        if (ok) {
+          const originalHtml = btnCopyFull.innerHTML;
+          btnCopyFull.innerHTML = '<span>✅ 已複製到剪貼簿！</span>';
+          btnCopyFull.className =
+            'w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2';
+          showToast('✅ 已複製完整 Prompt，可直接貼到 Gemini 製作影片！');
+          setTimeout(() => {
+            btnCopyFull.innerHTML = originalHtml;
+            btnCopyFull.className =
+              'w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 active:scale-[0.99]';
+          }, 2000);
+        } else {
+          showToast('複製失敗，請手動選取預覽區文字複製', 'error');
+        }
+      });
+
+      // Copy Prefix Only Button
+      const btnCopyPrefix = document.getElementById('btn-copy-prefix');
+      btnCopyPrefix.addEventListener('click', () => {
+        const text = buildPrefix();
+        const ok = copyTextToClipboard(text);
+        if (ok) {
+          const originalHtml = btnCopyPrefix.innerHTML;
+          btnCopyPrefix.innerHTML = '<span>✅ 已複製風格前綴！</span>';
+          showToast('✅ 已複製風格前綴！');
+          setTimeout(() => {
+            btnCopyPrefix.innerHTML = originalHtml;
+          }, 1800);
+        } else {
+          showToast('複製失敗，請手動選取預覽區文字複製', 'error');
+        }
+      });
+
+      // Save Preset Button
+      const presetNameInput = document.getElementById('preset-name-input');
+      const handleSavePreset = () => {
+        const name = presetNameInput.value.trim();
+        if (!name) {
+          showToast('請先輸入要儲存的風格名稱', 'error');
+          presetNameInput.focus();
+          return;
+        }
+        const newPreset = {
+          id: `preset_${Date.now()}`,
+          name,
+          config: {
+            mode: state.mode,
+            realisticStyleId: state.realisticStyleId,
+            cameraMotionId: state.cameraMotionId,
+            explainerDimId: state.explainerDimId,
+            explainerThemeId: state.explainerThemeId,
+            explainerCompId: state.explainerCompId,
+            accentColorId: state.accentColorId,
+            avoidGarbledText: state.avoidGarbledText,
+            seamlessPacing: state.seamlessPacing,
+          },
+        };
+        state.savedPresets.unshift(newPreset);
+        persistSavedPresets();
+        renderSavedPresets();
+        presetNameInput.value = '';
+        showToast(`⭐ 已儲存常用風格「${name}」`);
+      };
+
+      document.getElementById('btn-save-preset').addEventListener('click', handleSavePreset);
+      presetNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleSavePreset();
+        }
+      });
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedPresets();
+      bindEvents();
+      renderAll();
+      renderSavedPresets();
+    });
+  </script>
+</body>
+</html>
